@@ -1,0 +1,41 @@
+# ============================================================
+# Git config for claude-sandbox
+# Push is permanently disabled via multiple mechanisms.
+# ============================================================
+
+[user]
+    name  = Claude Sandbox
+    email = sandbox@localhost
+
+[core]
+    # Use our global hooks template — installs pre-push hook on every clone/init
+    hooksPath = /etc/git-hooks-global
+
+[credential]
+    # Never cache or ask for credentials
+    helper =
+
+[push]
+    # Point all push destinations to /dev/null
+    default = nothing
+
+# ── Push rewrite rules ───────────────────────────────────────
+# Any https remote → blocked endpoint
+[url "git+ssh://blocked.invalid/"]
+    pushInsteadOf = https://
+
+# Any ssh remote → blocked endpoint
+[url "git+ssh://blocked.invalid/"]
+    pushInsteadOf = git@
+
+# Any git:// remote → blocked endpoint
+[url "git+ssh://blocked.invalid/"]
+    pushInsteadOf = git://
+
+# ── Safety settings ──────────────────────────────────────────
+[advice]
+    pushNonFastForward = false
+    statusHints        = false
+
+[init]
+    templateDir = /usr/share/git-core/templates

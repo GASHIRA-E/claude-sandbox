@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# ============================================================
+# pre-push hook — PERMANENTLY installed in every git repo
+# inside claude-sandbox.
+#
+# This hook unconditionally blocks ALL git push operations.
+# This is intentional: the sandbox is read-only w.r.t. remotes.
+# ============================================================
+
+cat >&2 <<'EOF'
+╔══════════════════════════════════════════════════════════════╗
+║  🔒  PUSH BLOCKED — claude-sandbox security policy           ║
+║                                                              ║
+║  Git push is disabled inside the sandbox environment.        ║
+║  To push changes, copy your work out of the container        ║
+║  and push from your host machine.                            ║
+╚══════════════════════════════════════════════════════════════╝
+EOF
+
+exit 1

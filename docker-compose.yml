@@ -1,0 +1,98 @@
+# ============================================================
+# docker-compose.yml — Claude Sandbox
+#
+# USAGE:
+#   docker compose run --rm -v /your/project:/workspace sandbox "your task"
+#   ./run.sh "your task" /your/project          ← recommended wrapper
+# ============================================================
+
+services:
+  sandbox:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: claude-sandbox:latest
+
+    # ── Environment ──────────────────────────────────────────
+    environment:
+      # 認証方法A: Claudeサブスクリプション（Pro/Max/Team/Enterprise）
+      # ./run.sh --setup-subscription で自動設定
+      - ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-}
+
+      # 認証方法B: APIキー（従量課金）
+      # ANTHROPIC_AUTH_TOKEN が空の場合にフォールバック
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+
+      # Block any git credential prompts
+      - GIT_TERMINAL_PROMPT=0
+      # Disable SSH inside container
+      - GIT_SSH_COMMAND=echo 'SSH disabled in sandbox'; exit 1
+      # Non-interactive mode for Claude Code
+      - CI=true
+      # Log directory inside container
+      - TASK_LOG_DIR=/logs
+
+    # ── Volumes ──────────────────────────────────────────────
+    volumes:
+      # Project workspace — mounted from host (specified per-run)
+      # Override with: -v /your/project:/workspace
+      - ${PROJECT_DIR:-./workspace}:/workspace
+
+      # Persistent task logs on host
+      - ./logs:/logs
+
+      # ── Explicitly NOT mounted (security) ─────────────────
+      # ~/.ssh              ← no SSH keys
+      # ~/.gitconfig        ← no host git credentials
+      # ~/.aws              ← no cloud credentials
+      # ~/.npmrc            ← no private registry tokens
+      # /var/run/docker.sock ← no Docker-in-Docker
+
+    # ── Networking ───────────────────────────────────────────
+    # Outbound internet is allowed (Claude API, npm, etc.)
+    # If you want full network isolation, uncomment:
+    # network_mode: none
+
+    # ── Resource limits ──────────────────────────────────────
+    # Uncomment to cap resource usage:
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '2'
+    #       memory: 4G
+
+    # ── Cleanup ──────────────────────────────────────────────
+    # Containers are removed after each run (--rm equivalent)
+    # No state leaks between tasks.
+
+    # Default command (overridden by run.sh)
+    command: ["--help"]
+
+  # ── Daemon mode ──────────────────────────────────────────────
+  # 常駐コンテナ。起動したままにしておき、タスクは docker exec で投げ込む。
+  # 使い方: ./run.sh --daemon start /path/to/project
+  #         ./run.sh --submit "タスク内容"
+  daemon:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: claude-sandbox:latest
+    container_name: claude-sandbox-daemon
+
+    # 常駐させるため entrypoint を上書き
+    entrypoint: ["tail", "-f", "/dev/null"]
+
+    environment:
+      - ANTHROPIC_AUTH_TOKEN=${ANTHROPIC_AUTH_TOKEN:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GIT_TERMINAL_PROMPT=0
+      - GIT_SSH_COMMAND=echo 'SSH disabled in sandbox'; exit 1
+      - CI=true
+      - TASK_LOG_DIR=/logs
+
+    volumes:
+      # プロジェクトは起動時に固定（後から変えるにはデーモン再起動）
+      - ${PROJECT_DIR:-./workspace}:/workspace
+      - ./logs:/logs
+
+    restart: "no"  # 手動管理（クラッシュ時に自動再起動しない）

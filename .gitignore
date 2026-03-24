@@ -1,0 +1,16 @@
+# ── Secrets / credentials (never commit) ─────────────────────
+.env
+.daemon-credentials.json
+
+# ── Generated files ───────────────────────────────────────────
+*.bak
+.DS_Store
+Thumbs.db
+
+# ── Runtime artifacts ─────────────────────────────────────────
+# Task logs (can get large)
+logs/
+
+# Local workspace placeholder
+workspace/*
+!workspace/.gitkeep
